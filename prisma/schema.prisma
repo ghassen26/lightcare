@@ -1,0 +1,75 @@
+// This is your Prisma schema file for Prisma v7+
+// Connection URL is configured in prisma.config.ts, NOT here.
+// See: https://pris.ly/d/config-datasource
+
+generator client {
+  provider        = "prisma-client-js"
+  output          = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Report {
+  id                 String   @id @default(cuid())
+  ticketNumber       String   @unique
+  problemType        String
+  lat                Float
+  lng                Float
+  approximateAddress String?
+  description        String?
+  phone              String?
+  imageUrl           String?
+  status             String   @default("تم الاستلام")
+  priority           String   @default("pending_review")
+  department         String   @default("public_lighting")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  citizenName        String?
+  zone               String?
+  duplicateCount     Int      @default(1)
+  priorityScore      Int      @default(15)
+  severityLevel      String   @default("Low")
+  isUrgent           Boolean  @default(false)
+  assignedTeamId     String?
+  recommendedTeamId  String?
+  mainRoad           Boolean  @default(false)
+  nearSchoolOrHospital Boolean @default(false)
+  resolvedAt         DateTime?
+  closedAt           DateTime?
+
+  assignedTeam       Team?    @relation("AssignedTeam", fields: [assignedTeamId], references: [id])
+  recommendedTeam    Team?    @relation("RecommendedTeam", fields: [recommendedTeamId], references: [id])
+  statusHistory      StatusHistory[]
+}
+
+model Team {
+  id               String   @id @default(cuid())
+  teamName         String
+  teamCode         String   @unique
+  vehicleCode      String?
+  driverName       String?
+  technicianName   String?
+  zone             String?
+  status           String   @default("متاح")
+  activeTasksCount Int      @default(0)
+  phone            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  assignedReports    Report[] @relation("AssignedTeam")
+  recommendedReports Report[] @relation("RecommendedTeam")
+}
+
+model StatusHistory {
+  id          String   @id @default(cuid())
+  reportId    String
+  oldStatus   String?
+  newStatus   String
+  changedAt   DateTime @default(now())
+  note        String?
+  
+  report      Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+}
